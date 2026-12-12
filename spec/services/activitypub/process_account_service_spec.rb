@@ -79,6 +79,63 @@ RSpec.describe ActivityPub::ProcessAccountService do
     end
   end
 
+  context 'with a single property value not wrapped in an array' do
+    let(:payload) do
+      {
+        id: 'https://foo.test',
+        type: 'Actor',
+        inbox: 'https://foo.test/inbox',
+        preferredUsername: 'alice',
+        attachment: { type: 'PropertyValue', name: 'Pronouns', value: 'They/them' },
+      }.deep_stringify_keys
+    end
+
+    before { stub_webfinger! }
+
+    it 'parses the property value' do
+      account = subject.call(payload)
+
+      expect(account.fields)
+        .to contain_exactly(have_attributes(name: 'Pronouns', value: 'They/them'))
+    end
+
+    context 'when the account was known with several fields' do
+      let!(:alice) { Fabricate(:account, uri: 'https://foo.test', domain: 'foo.test', username: 'alice', fields: [{ 'name' => 'Pronouns', 'value' => 'They/them' }, { 'name' => 'Occupation', 'value' => 'Unit test' }]) }
+
+      it 'keeps the remaining field' do
+        subject.call(payload)
+
+        expect(alice.reload.fields)
+          .to contain_exactly(have_attributes(name: 'Pronouns', value: 'They/them'))
+      end
+    end
+  end
+
+  context 'with malformed attachments' do
+    let(:payload) do
+      {
+        id: 'https://foo.test',
+        type: 'Actor',
+        inbox: 'https://foo.test/inbox',
+        preferredUsername: 'alice',
+        attachment: [
+          'https://foo.test/attachment',
+          42,
+          { type: 'PropertyValue', name: 'Pronouns', value: 'They/them' },
+        ],
+      }.deep_stringify_keys
+    end
+
+    before { stub_webfinger! }
+
+    it 'skips the malformed entries' do
+      account = subject.call(payload)
+
+      expect(account.fields)
+        .to contain_exactly(have_attributes(name: 'Pronouns', value: 'They/them'))
+    end
+  end
+
   context 'with collection URIs' do
     let(:payload) do
       {
@@ -348,6 +405,7 @@ RSpec.describe ActivityPub::ProcessAccountService do
             type: 'Multikey',
             controller: 'https://foo.test/actor',
             publicKeyMultibase: 'z2MGw4gk84USotaWf4AkJ83DcnrfgGaceF86KQXRYMfQ7xqnUG81FVWa2N5inzNigXsDkm2LxpuyYSajqZr1CwHqnJbVEw1rhN25tbJSFyej6TejRh3k67CK9nTVHdXFoVKgAFxLwgiqJwCyyYWesaQKXAQfwXYqCBxPyaDjFfWkya6xeLaNuKFYGLcVzZZQjL99dnzUpNiENFPkVmJokE1wKPpHttGpLgm9sizHNDFuwHaz2ZZRnnZ6CT95FzdrMmaDXofn1ikbKBTdumuiRWSVwwZXffcXRN6Ti1a8NfhxQDdqhT7CAmM9NjQhnrqs1vss6YdcrHP5GmQN2Mz8GenQZFnyhJZK2iPxETnxq7YJRqTduN8KC8SMfjLVB8LD7rBM5d6s8dopdgJCVBpy2p', # rubocop:disable Layout/LineLength
+            expires: '2225-12-01T00:00:00Z',
           },
         ],
       }.deep_stringify_keys
@@ -366,7 +424,8 @@ RSpec.describe ActivityPub::ProcessAccountService do
         ),
         have_attributes(
           uri: 'https://foo.test/actor#key2',
-          type: 'rsa'
+          type: 'rsa',
+          expires_at: '2225-12-01T00:00:00Z'.to_datetime.utc
         )
       )
     end
@@ -383,6 +442,65 @@ RSpec.describe ActivityPub::ProcessAccountService do
               have_attributes({ uri: 'https://foo.test/actor#key2', type: 'rsa' })
             )
           )
+      end
+    end
+
+    context 'with multiple keypairs using both the old format and FEP-521a' do
+      let(:payload) do
+        {
+          id: 'https://foo.test/actor',
+          type: 'Actor',
+          inbox: 'https://foo.test/inbox',
+          preferredUsername: 'alice',
+          publicKey: {
+            id: 'https://foo.test/actor#key1',
+            owner: 'https://foo.test/actor',
+            publicKeyPem: 'foo',
+          },
+          assertionMethod: [
+            {
+              id: 'https://foo.test/actor#key2',
+              type: 'Multikey',
+              controller: 'https://foo.test/actor',
+              publicKeyMultibase: 'z2MGw4gk84USotaWf4AkJ83DcnrfgGaceF86KQXRYMfQ7xqnUG81FVWa2N5inzNigXsDkm2LxpuyYSajqZr1CwHqnJbVEw1rhN25tbJSFyej6TejRh3k67CK9nTVHdXFoVKgAFxLwgiqJwCyyYWesaQKXAQfwXYqCBxPyaDjFfWkya6xeLaNuKFYGLcVzZZQjL99dnzUpNiENFPkVmJokE1wKPpHttGpLgm9sizHNDFuwHaz2ZZRnnZ6CT95FzdrMmaDXofn1ikbKBTdumuiRWSVwwZXffcXRN6Ti1a8NfhxQDdqhT7CAmM9NjQhnrqs1vss6YdcrHP5GmQN2Mz8GenQZFnyhJZK2iPxETnxq7YJRqTduN8KC8SMfjLVB8LD7rBM5d6s8dopdgJCVBpy2p', # rubocop:disable Layout/LineLength
+              expires: '2225-12-01T00:00:00Z',
+            },
+          ],
+        }.deep_stringify_keys
+      end
+
+      before { stub_webfinger! }
+
+      it 'stores the keys' do
+        account = subject.call(payload)
+
+        expect(account.public_key).to eq ''
+        expect(account.keypairs).to contain_exactly(
+          have_attributes(
+            uri: 'https://foo.test/actor#key1',
+            type: 'rsa'
+          ),
+          have_attributes(
+            uri: 'https://foo.test/actor#key2',
+            type: 'rsa',
+            expires_at: '2225-12-01T00:00:00Z'.to_datetime.utc
+          )
+        )
+      end
+
+      context 'when the account was known with a legacy key' do
+        let!(:alice) { Fabricate(:account, uri: 'https://foo.test/actor', domain: 'foo.test', username: 'alice', legacy_keypair: true) }
+
+        it 'invalidates the legacy key and stores the new keys' do
+          expect { subject.call(payload) }
+            .to change { alice.reload.public_key }.to('')
+            .and change { alice.keypairs.to_a }.from([]).to(
+              contain_exactly(
+                have_attributes({ uri: 'https://foo.test/actor#key1', type: 'rsa' }),
+                have_attributes({ uri: 'https://foo.test/actor#key2', type: 'rsa' })
+              )
+            )
+        end
       end
     end
   end
@@ -408,14 +526,11 @@ RSpec.describe ActivityPub::ProcessAccountService do
       stub_webfinger!
     end
 
-    it 'properly updates the existing account, without creating a new one or calling AccountMergingWorker' do
+    it 'properly updates the existing account, without creating a new one' do
       expect { subject.call(payload) }
         .to change { account.reload.uri }.from('https://example.com/users/alice').to('https://example.com/ap/users/1234')
         .and not_change { account.reload.acct }
         .and(not_change { Account.count })
-
-      expect(AccountMergingWorker)
-        .to_not have_enqueued_sidekiq_job(AccountMergingWorker)
 
       expect(account.fields)
         .to be_an(Array)
@@ -466,15 +581,12 @@ RSpec.describe ActivityPub::ProcessAccountService do
       stub_request(:get, 'https://example.com/.well-known/webfinger?resource=acct:alice@example.com').to_return(body: webfinger.to_json, headers: { 'Content-Type': 'application/jrd+json' })
     end
 
-    it 'parses property values, avatar and profile header as expected, updates account username without creating a new one or calling AccountMergingWorker' do
+    it 'parses property values, avatar and profile header as expected, updates account username without creating a new one' do
       expect { subject.call(payload) }
         .to change { account.reload.username }.from('bob').to('alice')
         .and change { account.reload.domain }.from('foo.test').to('example.com')
         .and not_change { account.reload.uri }
         .and(not_change { Account.count })
-
-      expect(AccountMergingWorker)
-        .to_not have_enqueued_sidekiq_job(AccountMergingWorker)
 
       expect(account.fields)
         .to be_an(Array)
@@ -496,7 +608,7 @@ RSpec.describe ActivityPub::ProcessAccountService do
     context 'when the destination handle is already occupied' do
       let!(:conflicting_account) { Fabricate(:remote_account, username: 'alice', domain: 'example.com', uri: 'https://foo.test/original_alice', inbox_url: 'https://foo.test/original_alice/inbox') }
 
-      it 'updates the profile without creating a new one or calling AccountMergingWorker, renames conflicting and schedules refresh' do
+      it 'updates the profile without creating a new one and renames conflicting and schedules refresh' do
         expect { subject.call(payload) }
           .to change { account.reload.username }.from('bob').to('alice')
           .and change { account.reload.domain }.from('foo.test').to('example.com')
@@ -506,9 +618,6 @@ RSpec.describe ActivityPub::ProcessAccountService do
 
         expect(AccountRefreshWorker)
           .to have_enqueued_sidekiq_job(conflicting_account.id, { 'request_id' => /.*-.*@.*/ })
-
-        expect(AccountMergingWorker)
-          .to_not have_enqueued_sidekiq_job
 
         expect(account.fields)
           .to be_an(Array)
@@ -549,14 +658,11 @@ RSpec.describe ActivityPub::ProcessAccountService do
       stub_webfinger!
     end
 
-    it 'parses property values, avatar and profile header as expected, updates account username without creating a new one or calling AccountMergingWorker' do
+    it 'parses property values, avatar and profile header as expected, updates account username without creating a new one' do
       expect { subject.call(payload) }
         .to change { account.reload.username }.from('bob').to('alice')
         .and not_change { account.reload.uri }
         .and(not_change { Account.count })
-
-      expect(AccountMergingWorker)
-        .to_not have_enqueued_sidekiq_job
 
       expect(account.fields)
         .to be_an(Array)
@@ -578,7 +684,7 @@ RSpec.describe ActivityPub::ProcessAccountService do
     context 'when the destination handle is already occupied' do
       let!(:conflicting_account) { Fabricate(:remote_account, username: 'alice', domain: 'foo.test', uri: 'https://foo.test/original_alice', inbox_url: 'https://foo.test/original_alice/inbox') }
 
-      it 'updates the profile without creating a new one or calling AccountMergingWorker, renames conflicting and schedules refresh' do
+      it 'updates the profile without creating a new one, renames conflicting and schedules refresh' do
         expect { subject.call(payload) }
           .to change { account.reload.username }.from('bob').to('alice')
           .and not_change { account.reload.domain }
@@ -588,9 +694,6 @@ RSpec.describe ActivityPub::ProcessAccountService do
 
         expect(AccountRefreshWorker)
           .to have_enqueued_sidekiq_job(conflicting_account.id, { 'request_id' => /.*-.*@.*/ })
-
-        expect(AccountMergingWorker)
-          .to_not have_enqueued_sidekiq_job
 
         expect(account.fields)
           .to be_an(Array)
@@ -744,29 +847,23 @@ RSpec.describe ActivityPub::ProcessAccountService do
     context 'when locally' do
       let(:suspension_origin) { :local }
 
-      it 'does not unsuspend it' do
-        expect(subject.suspended?).to be true
-      end
-
-      it 'does not update any attributes' do
-        expect(subject.display_name).to_not eq 'Hoge'
+      it 'does not update attributes or unsuspend' do
+        expect(subject)
+          .to be_suspended
+          .and have_attributes(display_name: not_eq('Hoge'))
       end
     end
 
     context 'when remotely' do
       let(:suspension_origin) { :remote }
 
-      it 'unsuspends it' do
-        expect(subject.suspended?).to be false
-      end
-
-      it 'queues unsuspension worker' do
-        subject
-        expect(Admin::UnsuspensionWorker).to have_received(:perform_async)
-      end
-
-      it 'updates attributes' do
-        expect(subject.display_name).to eq 'Hoge'
+      it 'updates attributes and unsuspends it and queues worker', :aggregate_failures do
+        expect(subject)
+          .to_not be_suspended
+        expect(subject)
+          .to have_attributes(display_name: 'Hoge')
+        expect(Admin::UnsuspensionWorker)
+          .to have_received(:perform_async)
       end
     end
   end

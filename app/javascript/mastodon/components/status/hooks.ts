@@ -4,9 +4,10 @@ import { defineMessages, useIntl } from 'react-intl';
 
 import { useHistory } from 'react-router';
 
+import { fromJS } from 'immutable';
+
 import {
   followAccount,
-  muteAccount,
   unblockAccount,
   unmuteAccount,
 } from '@/mastodon/actions/accounts';
@@ -16,17 +17,14 @@ import {
   directCompose,
   mentionCompose,
 } from '@/mastodon/actions/compose';
-import {
-  initDomainBlockModal,
-  unblockDomain,
-} from '@/mastodon/actions/domain_blocks';
+import { unblockDomain } from '@/mastodon/actions/domain_blocks';
 import type { StatusInteractionIntent } from '@/mastodon/actions/interactions_typed';
 import { statusInteraction } from '@/mastodon/actions/interactions_typed';
 import { openModal } from '@/mastodon/actions/modal';
+import { initMuteModal } from '@/mastodon/actions/mutes';
 import { toggleStatusSpoilers } from '@/mastodon/actions/statuses';
 import { useRelationship } from '@/mastodon/hooks/useRelationship';
 import { useExpandedStatus, useStatus } from '@/mastodon/hooks/useStatus';
-import { useToggle } from '@/mastodon/hooks/useToggle';
 import { useIdentity } from '@/mastodon/identity_context';
 import { quickBoosting } from '@/mastodon/initial_state';
 import type { MenuItem as DropdownItem } from '@/mastodon/models/dropdown_menu';
@@ -34,6 +32,7 @@ import type { Relationship } from '@/mastodon/models/relationship';
 import type {
   AccountStatusShape,
   ExpandedStatusShape,
+  MediaAttachment,
   StatusShape,
 } from '@/mastodon/models/status';
 import {
@@ -51,10 +50,8 @@ import {
 } from '@/mastodon/selectors/statuses';
 import { useAppSelector, useAppDispatch } from '@/mastodon/store';
 import type { AppDispatch } from '@/mastodon/store';
-import { isRedesignEnabled } from '@/mastodon/utils/environment';
 import type { OnElementHandler } from '@/mastodon/utils/html';
 
-import type { HotkeyHandlerFunction, HotkeyName } from '../hotkeys';
 import { FOCUS_TARGET } from '../navigation_focus_target';
 
 import { boostItemState, quoteItemState } from './boost_button_utils';
@@ -69,19 +66,35 @@ import {
   StatusReplyAllIcon,
   StatusReplyIcon,
 } from './icons';
-import type { StatusContextType } from './types';
+import type { StatusContextType, StatusVariant } from './types';
 
 export const StatusContext = createContext<{
   id?: string | null;
   contextType?: StatusContextType;
-  registerHotkeyCallback?: (
-    hotkey: HotkeyName,
-    handler: HotkeyHandlerFunction,
-  ) => void;
+  variant?: StatusVariant;
+  filterDisabled?: boolean;
+  onFilterToggle?: () => void;
+  filterMediaDisabled?: boolean;
+  onFilterMediaToggle?: () => void;
 }>({});
 
 export function useStatusContext() {
-  return use(StatusContext);
+  const context = use(StatusContext);
+  return {
+    filterDisabled: false,
+    onFilterToggle: () => {
+      /* empty */
+    },
+    filterMediaDisabled: false,
+    onFilterMediaToggle: () => {
+      /* empty */
+    },
+    ...context,
+  };
+}
+
+interface EventShiftKey {
+  shiftKey?: boolean;
 }
 
 export function useStatusInteractionFactory(
@@ -93,8 +106,15 @@ export function useStatusInteractionFactory(
   const dispatch = useAppDispatch();
   return useCallback(
     (intent: StatusInteractionIntent) => {
-      return () => {
-        dispatch(statusInteraction({ statusId, intent, contextType }));
+      return (event?: EventShiftKey) => {
+        dispatch(
+          statusInteraction({
+            statusId,
+            intent,
+            contextType,
+            force: event?.shiftKey,
+          }),
+        );
       };
     },
     [contextType, dispatch, statusId],
@@ -105,34 +125,45 @@ export function useStatusHandlers({
   status,
   contextType,
   onOpen,
+  filterDisabled = false,
+  onFilterToggle,
 }: {
-  status?: ExpandedStatusShape;
+  status?: ExpandedStatusShape | AccountStatusShape | null;
   contextType?: StatusContextType;
   onOpen?: () => void;
+  filterDisabled?: boolean;
+  onFilterToggle?: () => void;
 }) {
   const { filterAction } = useAppSelector((state) =>
     selectStatusFilters(state, { contextType, statusId: status?.id }),
   );
-  const [showDespiteFilter, { onToggle: onFilterToggle }] = useToggle(false);
 
   const dispatch = useAppDispatch();
   const statusId = status?.id;
 
-  // Display handlers
+  // Interaction handlers
   const onToggleHidden = useCallback(() => {
     if (!status) {
       return;
     }
-    if (!filterAction || showDespiteFilter) {
-      dispatch(toggleStatusSpoilers(status.id));
-    }
 
-    if (!status.hidden || !status.spoiler_text) {
+    if (filterAction && !filterDisabled && onFilterToggle) {
+      // Disable the filter first, as it's displayed first.
       onFilterToggle();
+    } else if (status.hidden && status.spoiler_text) {
+      // Next disable the CW.
+      dispatch(toggleStatusSpoilers(status.id));
+    } else {
+      // Otherwise re-enable both again.
+      if (!status.hidden && status.spoiler_text) {
+        dispatch(toggleStatusSpoilers(status.id));
+      }
+      if (filterAction && filterDisabled && onFilterToggle) {
+        onFilterToggle();
+      }
     }
-  }, [dispatch, filterAction, onFilterToggle, showDespiteFilter, status]);
+  }, [dispatch, filterAction, onFilterToggle, filterDisabled, status]);
 
-  // Interaction handlers
   const handlerFactory = useStatusInteractionFactory(statusId, contextType);
 
   const accountId = status?.account.id;
@@ -166,9 +197,25 @@ export function useStatusHandlers({
   const onOpenClick: React.MouseEventHandler = useCallback(
     (event) => {
       const target = event.target;
+
+      const isQuotedStatus = event.currentTarget.matches(
+        '[data-interactive-post-content="true"]',
+      );
+      // When clicking a quoted post, we stop event propagation
+      // so it doesn't trigger this handler on the parent post.
+      if (isQuotedStatus) {
+        event.stopPropagation();
+      }
+
+      // Quoted posts are always inside of an element with `data-interactive-post-content`,
+      // so we exclude it from the selector.
+      const interactiveElementSelector = isQuotedStatus
+        ? 'a, button, dialog, input, textarea, label'
+        : 'a, button, dialog, input, textarea, label, [data-interactive-post-content="true"]';
+
       if (
         !(target instanceof HTMLElement) ||
-        target.closest('a, button, dialog') ||
+        target.closest(interactiveElementSelector) ||
         contextType === 'detailed' ||
         window.getSelection()?.type === 'Range'
       ) {
@@ -195,19 +242,25 @@ export function useStatusHandlers({
     }
   }, [history, acct]);
 
+  const immutableMedia = useAppSelector(
+    (state) =>
+      state.statuses.getIn([statusId, 'media_attachments']) as
+        | Immutable.List<MediaAttachment>
+        | undefined,
+  );
+  const lang = status?.translation?.language ?? status?.language;
   const onOpenMedia = useCallback(() => {
-    const attachment = status?.media_attachments[0];
-    if (!attachment) {
+    const attachment = immutableMedia?.first();
+    if (!attachment || !statusId) {
       return;
     }
 
-    const lang = status.translation?.language ?? status.language;
-    if (attachment.type === 'video') {
+    if (attachment.get('type') === 'video') {
       dispatch(
         openModal({
           modalType: 'VIDEO',
           modalProps: {
-            statusId: status.id,
+            statusId,
             media: attachment,
             lang,
             options: { startTime: 0 },
@@ -219,20 +272,19 @@ export function useStatusHandlers({
         openModal({
           modalType: 'MEDIA',
           modalProps: {
-            statusId: status.id,
-            media: status.media_attachments,
+            statusId,
+            media: immutableMedia,
             lang,
             index: 0,
           },
         }),
       );
     }
-  }, [dispatch, status]);
+  }, [dispatch, immutableMedia, lang, statusId]);
 
   return useMemo(
     () => ({
       isFiltered: !!filterAction,
-      showDespiteFilter,
       onOpenClick,
       onFilterToggle,
       onMention,
@@ -258,7 +310,6 @@ export function useStatusHandlers({
       onOpenMedia,
       onOpenProfile,
       onToggleHidden,
-      showDespiteFilter,
     ],
   );
 }
@@ -270,7 +321,7 @@ interface StatusIcon {
   meta?: string;
   counter?: number;
   active?: boolean;
-  action: () => void;
+  action: (event?: EventShiftKey) => void;
   disabled: boolean;
 }
 
@@ -304,7 +355,6 @@ export function useStatusIcons(statusId: string) {
     selectStatusInteractionsAllowed(state, statusId),
   );
   const interactionFactory = useStatusInteractionFactory(statusId);
-  const isRedesign = isRedesignEnabled();
 
   const isReplyAll = !!status?.in_reply_to_id;
   const reply: StatusIcon = {
@@ -319,7 +369,7 @@ export function useStatusIcons(statusId: string) {
 
   const boostState = boostItemState(conditions);
   const boost: StatusIcon = {
-    icon: boostState.iconComponent,
+    icon: status?.reblogged ? StatusBoostActiveIcon : StatusBoostIcon,
     title: intl.formatMessage(boostState.title),
     meta: boostState.meta ? intl.formatMessage(boostState.meta) : undefined,
     counter: status?.reblogs_count,
@@ -327,9 +377,6 @@ export function useStatusIcons(statusId: string) {
     action: interactionFactory('reblog'),
     disabled: boostState.disabled ?? false,
   };
-  if (isRedesign) {
-    boost.icon = status?.reblogged ? StatusBoostActiveIcon : StatusBoostIcon;
-  }
 
   const quoteState = quoteItemState(conditions);
   const quote: StatusIcon = {
@@ -345,18 +392,13 @@ export function useStatusIcons(statusId: string) {
   const like: StatusIcon = {
     icon: isLiked ? StatusLikeActiveIcon : StatusLikeIcon,
     title: intl.formatMessage(
-      isLiked ? iconMessages.removeFavourite : iconMessages.favourite,
+      isLiked ? iconMessages.removeLike : iconMessages.like,
     ),
     counter: status?.favourites_count ?? 0,
     active: isLiked,
     action: interactionFactory('favourite'),
     disabled: interactions.favourite,
   };
-  if (isRedesign) {
-    like.title = intl.formatMessage(
-      isLiked ? iconMessages.removeLike : iconMessages.like,
-    );
-  }
 
   const isBookmarked = !!status?.bookmarked;
   const bookmark: StatusIcon = {
@@ -464,12 +506,38 @@ export function useHandlersForStatus(
       status?.tagged_collections.find((item) => item.url === href)?.id,
     [status?.tagged_collections],
   );
-  return useElementHandledLink({
+  const { onElement: onElementHandledLink } = useElementHandledLink({
     hashtagAccountId:
       typeof status?.account === 'string' ? status.account : status?.account.id,
     hrefToCollectionId,
     hrefToMention,
   });
+
+  const onElement: OnElementHandler = useCallback(
+    (element, { key, ...props }, children, extra) => {
+      if (element instanceof HTMLAnchorElement) {
+        return onElementHandledLink(
+          element,
+          { key, ...props },
+          children,
+          extra,
+        );
+      } else if (
+        element instanceof HTMLSpanElement &&
+        props.className === 'invisible'
+      ) {
+        return createElement(
+          'span',
+          { key: key as React.Key, 'aria-disabled': true, ...props },
+          children,
+        );
+      }
+      return undefined;
+    },
+    [onElementHandledLink],
+  );
+
+  return { onElement };
 }
 
 export const onStatusLinksDisabled: OnElementHandler<AccountStatusShape> = (
@@ -501,7 +569,7 @@ const menuMessages = defineMessages({
   redraft: { id: 'status.redraft', defaultMessage: 'Delete & re-draft' },
   edit: { id: 'status.edit', defaultMessage: 'Edit' },
   follow: { id: 'status.follow', defaultMessage: 'Follow @{name}' },
-  direct: { id: 'status.direct', defaultMessage: 'Privately mention @{name}' },
+  message: { id: 'status.message', defaultMessage: 'Message @{name}' },
   mention: { id: 'status.mention', defaultMessage: 'Mention @{name}' },
   mute: { id: 'account.mute', defaultMessage: 'Mute @{name}' },
   muteBoosts: {
@@ -567,16 +635,19 @@ const menuMessages = defineMessages({
 
 export function useStatusMenuActions({
   status,
+  reblogStatus,
   contextType,
   withDismiss = false,
 }: {
   status: Omit<AccountStatusShape, 'reblog'>;
+  reblogStatus: AccountStatusShape | null;
   withDismiss?: boolean;
   contextType?: StatusContextType;
 }) {
   const account = status.account;
   const { permissions } = useIdentity();
   const relationship = useRelationship(account.id);
+  const reblogAccountRelationship = useRelationship(reblogStatus?.account.id);
   const intl = useIntl();
   const dispatch = useAppDispatch();
 
@@ -595,6 +666,7 @@ export function useStatusMenuActions({
     () =>
       getMenuItems({
         status,
+        reblogStatus,
         conditions,
         interactions,
         onStatusInteraction: statusInteractionFactory,
@@ -602,11 +674,13 @@ export function useStatusMenuActions({
         permissions,
         intl,
         relationship,
+        reblogAccountRelationship,
         contextType,
         dispatch,
       }),
     [
       status,
+      reblogStatus,
       conditions,
       interactions,
       statusInteractionFactory,
@@ -614,6 +688,7 @@ export function useStatusMenuActions({
       permissions,
       intl,
       relationship,
+      reblogAccountRelationship,
       contextType,
       dispatch,
     ],
@@ -622,19 +697,24 @@ export function useStatusMenuActions({
 
 interface MenuItemsParams {
   status: AccountStatusShape;
+  reblogStatus: AccountStatusShape | null;
   conditions: StatusConditions;
   interactions: StatusInteractionsAllowed;
-  onStatusInteraction: (intent: StatusInteractionIntent) => () => void;
+  onStatusInteraction: (
+    intent: StatusInteractionIntent,
+  ) => (event: EventShiftKey) => void;
   withDismiss?: boolean;
   permissions: number;
   intl: ReturnType<typeof useIntl>;
   relationship?: Relationship | null;
+  reblogAccountRelationship?: Relationship | null;
   contextType?: StatusContextType;
   dispatch: AppDispatch;
 }
 
 function getMenuItems({
   status,
+  reblogStatus,
   conditions,
   interactions,
   onStatusInteraction,
@@ -642,6 +722,7 @@ function getMenuItems({
   permissions,
   intl,
   relationship,
+  reblogAccountRelationship,
   contextType,
   dispatch,
 }: MenuItemsParams) {
@@ -651,6 +732,7 @@ function getMenuItems({
   const account = status.account;
   const statusUrl = status.url ?? status.uri;
   const { isPublic, isLocal, isLoggedIn, isMine } = conditions;
+  const isBoost = !!reblogStatus;
 
   if (contextType !== 'detailed') {
     menu.push({
@@ -727,12 +809,6 @@ function getMenuItems({
       ),
       action: onStatusInteraction('mute'),
     });
-    if (interactions.editQuotePolicy && !isRedesignEnabled()) {
-      menu.push({
-        text: intl.formatMessage(menuMessages.quotePolicyChange),
-        action: onStatusInteraction('editQuotePolicy'),
-      });
-    }
     menu.push(null);
   }
 
@@ -783,15 +859,15 @@ function getMenuItems({
         name: account.username,
       }),
       action: () => {
-        dispatch(mentionCompose(account));
+        dispatch(mentionCompose(fromJS(account)));
       },
     });
     menu.push({
-      text: intl.formatMessage(menuMessages.direct, {
+      text: intl.formatMessage(menuMessages.message, {
         name: account.username,
       }),
       action: () => {
-        dispatch(directCompose(account));
+        dispatch(directCompose(fromJS(account)));
       },
     });
     menu.push(null);
@@ -807,21 +883,21 @@ function getMenuItems({
     });
   }
 
-  if (relationship?.following && !relationship.muting) {
-    const isMutingBoosts = relationship.showing_reblogs;
+  if (isBoost && reblogAccountRelationship) {
+    const isMutingBoosts = !reblogAccountRelationship.showing_reblogs;
     menu.push({
       text: intl.formatMessage(
-        isMutingBoosts ? menuMessages.muteBoosts : menuMessages.unmuteBoosts,
-        { name: account.username },
+        isMutingBoosts ? menuMessages.unmuteBoosts : menuMessages.muteBoosts,
+        { name: reblogStatus.account.username },
       ),
       action: () => {
         dispatch(
-          followAccount(account.id, {
-            reblogs: !isMutingBoosts,
+          followAccount(reblogStatus.account.id, {
+            reblogs: isMutingBoosts,
           }),
         );
       },
-      dangerous: true,
+      dangerous: !isMutingBoosts,
     });
   }
 
@@ -837,7 +913,7 @@ function getMenuItems({
       if (isMuted) {
         dispatch(unmuteAccount(account.id));
       } else {
-        dispatch(muteAccount(account.id));
+        dispatch(initMuteModal(account));
       }
     },
     dangerous: !isMuted,
@@ -896,7 +972,16 @@ function getMenuItems({
         if (isDomainBlocking) {
           dispatch(unblockDomain(domain));
         } else {
-          dispatch(initDomainBlockModal(account));
+          dispatch(
+            openModal({
+              modalType: 'DOMAIN_BLOCK',
+              modalProps: {
+                domain,
+                acct: account.acct,
+                accountId: account.id,
+              },
+            }),
+          );
         }
       },
       dangerous: !isDomainBlocking,

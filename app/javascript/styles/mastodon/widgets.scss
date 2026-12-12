@@ -1,5 +1,6 @@
 @use 'sass:color';
 @use 'variables' as *;
+@use 'mixins';
 
 .directory {
   &__tag {
@@ -42,9 +43,7 @@
       font-size: 18px;
       font-weight: 700;
       color: var(--color-text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      @include mixins.text-ellipsis;
 
       small {
         display: block;
@@ -61,15 +60,6 @@
       .trends__item__current {
         color: var(--color-text-primary);
       }
-    }
-
-    .avatar-stack {
-      flex: 0 0 auto;
-      width: (36px + 4px) * 3;
-    }
-
-    &.active .avatar-stack .account__avatar {
-      border-color: var(--color-border-brand);
     }
 
     .trends__item__current {
@@ -117,7 +107,7 @@
     width: 120px;
     text-align: center;
     font-size: 15px;
-    font-weight: 500;
+    font-weight: bold;
     color: var(--color-text-primary);
 
     small {
@@ -144,11 +134,6 @@
         color: var(--color-text-brand);
       }
     }
-  }
-
-  &__comment {
-    width: 50%;
-    vertical-align: initial !important;
   }
 
   tbody td.accounts-table__interrelationships {

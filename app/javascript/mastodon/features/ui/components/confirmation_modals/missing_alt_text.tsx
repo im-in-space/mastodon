@@ -4,13 +4,13 @@ import { defineMessages, useIntl } from 'react-intl';
 
 import type { Map as ImmutableMap, List as ImmutableList } from 'immutable';
 
-import { submitCompose } from 'mastodon/actions/compose';
+import { submitComposer } from '@/mastodon/reducers/slices/composer';
 import { openModal } from 'mastodon/actions/modal';
 import type { MediaAttachment } from 'mastodon/models/media_attachment';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
-import type { BaseConfirmationModalProps } from './confirmation_modal';
 import { ConfirmationModal } from './confirmation_modal';
+import type { BaseConfirmationModalProps } from './confirmation_modal';
 
 const messages = defineMessages({
   title: {
@@ -64,7 +64,7 @@ export const ConfirmMissingAltTextModal: React.FC<
   }, [dispatch, mediaId]);
 
   const handleSecondary = useCallback(() => {
-    dispatch(submitCompose());
+    dispatch(submitComposer({ force: true }));
   }, [dispatch]);
 
   return (

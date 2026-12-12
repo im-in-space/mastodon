@@ -22,7 +22,6 @@
 
     - if use_mask_icon?
       %link{ rel: 'mask-icon', href: frontend_asset_path('images/logo-symbol-icon.svg'), color: '#FF9800' }/
-
     %link{ rel: 'manifest', href: manifest_path(format: :json) }/
     = javascript_inline_tag 'theme-selection.js'
     = theme_color_tags color_scheme
@@ -48,7 +47,3 @@
 
   %body{ class: body_classes }
     = content_for?(:content) ? yield(:content) : yield
-
-    .logo-resources{ 'tabindex' => '-1', 'inert' => true, 'aria-hidden' => 'true' }
-      = inline_svg_tag 'logo-symbol-icon.svg'
-      = inline_svg_tag 'logo-symbol-wordmark.svg'

@@ -7,17 +7,9 @@ im-in.space is running on the [glitch social's fork of Mastodon](https://github.
 Differences from glitch-soc ([compare source](https://github.com/glitch-soc/mastodon/compare/main...im-in-space:mastodon:im-in.space)):
 
 - Some minor fixes
-- Allow access to the Internet Archive bots
 - Instance admin can link to the instance URL in his profile and appear verified
-- Mentions share the appearance of regular links in posts
-- Send a post to Google Translate (to be deprectated)
-- Added our Space skin (based on [Flat, Dark and Colourful!](https://userstyles.org/styles/140852/mastodon-flat-dark-and-colourful) by Dia)
-- Added third-party skins, some only for Vanilla, which requires you to run [`cloneThemes.sh`](cloneThemes.sh):
-  - [Cyberpunk Neon by Roboron](https://github.com/Roboron3042/Cyberpunk-Neon/tree/master/CSS#css-themes)
-  - [Mastodon Bird UI by Roni Laukkarinen (Dark, Light, High contrast)](https://github.com/ronilaukkarinen/mastodon-bird-ui)
-  - [Mastodon Flat by trwnh (mostly broken)](https://github.com/trwnh/mastomods)
-  - [Modern by freeplay (Dark, Light)](https://codeberg.org/Freeplay/Mastodon-Modern)
-  - [Tangerine UI by Niléane (Default, Purple, Cherry)](https://github.com/nileane/TangerineUI-for-Mastodon)
+- Make profiles available as twtxt (e.g. <https://im-in.space/@kdy.txt>)
+- Added third-party skins, some only for Vanilla, which requires you to run [`cloneThemes.sh`](cloneThemes.sh)
 - **HARDCODED CHANGES:**
   - Additional rules blocks added in `.../features/about/components/rules.tsx` ([Glitch](app/javascript/flavours/glitch/features/about/components/rules.tsx)/[Vanilla](app/javascript/mastodon/features/about/components/rules.tsx))
   - Additional warning about not using anonymizer email services in [`.../registrations/new.html.haml`](app/views/auth/registrations/new.html.haml#L79-L84)
@@ -96,10 +88,10 @@ Mastodon is a **free, open-source social network server** based on [ActivityPub]
 
 ### Requirements
 
-- **Ruby** 3.3+
+- **Ruby** 4.0
 - **PostgreSQL** 14+
-- **Redis** 7.0+
-- **Node.js** 22+
+- **Redis** 7.2+
+- **Node.js** 24+
 - **FFmpeg** 5.1+
 
 This repository includes deployment configurations for **Docker and docker-compose**, as well as for other environments like Heroku and Scalingo. For Helm charts, reference the [mastodon/chart repository](https://github.com/mastodon/chart). A [**standalone** installation guide](https://docs.joinmastodon.org/admin/install/) is available in the main documentation.

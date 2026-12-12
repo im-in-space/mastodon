@@ -17,8 +17,8 @@ import { me } from '@/flavours/glitch/initial_state';
 import { selectUserListWithoutMe } from '@/flavours/glitch/selectors/user_lists';
 import { useAppDispatch, useAppSelector } from '@/flavours/glitch/store';
 
-import type { EmptyMessageProps } from './components/empty';
 import { BaseEmptyMessage } from './components/empty';
+import type { EmptyMessageProps } from './components/empty';
 import { AccountListHeader } from './components/header';
 import { AccountList } from './components/list';
 
@@ -86,7 +86,6 @@ const Followers: FC = () => {
         accountId && (
           <AccountListHeader
             accountId={accountId}
-            titleText={titleText}
             total={account?.followers_count}
           />
         )

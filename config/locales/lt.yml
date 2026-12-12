@@ -7,6 +7,8 @@ lt:
     hosted_on: "„Mastodon“ talpinamas domene %{domain}"
     title: Apie
   accounts:
+    api_errors:
+      login_disabled: Jūsų paskyra šiuo metu išjungta.
     followers:
       few: Sekėjai
       many: Sekėjo
@@ -27,10 +29,8 @@ lt:
     self_follow_error: Neleidžiama sekti savo pačių paskyros
   admin:
     account_actions:
-      action: Atlikti veiksmą
       already_silenced: Ši paskyra jau buvo apribota.
       already_suspended: Ši paskyra jau sustabdyta.
-      title: Atlikti prižiūrėjimo veiksmą %{acct}
     account_moderation_notes:
       create: Palikti pastabą
       created_msg: Prižiūrėjimo pastaba sėkmingai sukurta!
@@ -64,6 +64,7 @@ lt:
       demote: Pažeminti
       destroyed_msg: "%{username} duomenys dabar laukia eilėje, kad būtų netrukus ištrinti"
       disable: Sustabdyti
+      disable_sign_in_token: Laikinai išjungti saugos kodo iššūkį
       disable_sign_in_token_auth: Išjungti el. pašto prieigos rakto tapatybės nustatymą
       disable_two_factor_authentication: Išjungti 2FA
       disabled: Pristabdyta
@@ -201,6 +202,7 @@ lt:
         demote_user: Pažeminti naudotoją
         destroy_announcement: Ištrinti skelbimą
         destroy_canonical_email_block: Ištrinti el. pašto blokavimą
+        destroy_collection: Ištrinti kolekciją
         destroy_custom_emoji: Ištrinti pasirinktinį jaustuką
         destroy_domain_allow: Ištrinti domeno leidimą
         destroy_domain_block: Ištrinti domeno bloką
@@ -215,7 +217,6 @@ lt:
         disable_2fa_user: Išjungti 2FA
         disable_custom_emoji: Išjungti pasirinktinį jaustuką
         disable_relay: Išjungti perdavimą
-        disable_sign_in_token_auth_user: Išjungti el. pašto prieigos rakto tapatybės nustatymą naudotojui
         disable_user: Išjungti naudotoją
         enable_custom_emoji: Įjungti pasirinktinį jaustuką
         enable_relay: Įjungti perdavimą
@@ -239,6 +240,7 @@ lt:
         unsilence_account: Atšaukti riboti paskyrą
         unsuspend_account: Atšaukti paskyros pristabdymą
         update_announcement: Atnaujinti skelbimą
+        update_collection: Atnaujinti kolekciją
         update_custom_emoji: Atnaujinti pasirinktinį jaustuką
         update_domain_block: Atnaujinti domeno bloką
         update_ip_block: Atnaujinti IP taisyklę
@@ -286,6 +288,7 @@ lt:
         reject_appeal_html: "%{name} atmetė prižiūjimo veiksmo apeliaciją iš %{target}"
         reject_user_html: "%{name} atmetė registraciją iš %{target}"
         remove_avatar_user_html: "%{name} pašalino %{target} avatarą"
+        remove_header_user_html: "%{name} pašalino %{target} antraštę"
         reopen_report_html: "%{name} atidarė ataskaitą %{target}"
         reset_password_user_html: "%{name} iš naujo nustatė naudotojo slaptažodį %{target}"
         resolve_report_html: "%{name} išsprendė ataskaitą %{target}"
@@ -538,14 +541,14 @@ lt:
       title: IP taisyklės
     relays:
       add_new: Pridėti naują pamainą
+      bidirectional: Dvikryptis
       delete: Ištrinti
       description_html: "<strong>Federacijos perdavimas</strong> – tai tarpinis serveris, kuris keičiasi dideliais viešų įrašų kiekiais tarp jį prenumeruojančių ir skelbiančių serverių. <strong>Jis gali padėti mažiems ir vidutiniams serveriams atrasti fediverse esantį turinį</strong>, nes priešingu atveju vietiniams naudotojams reikėtų rankiniu būdu sekti kitus žmones iš nutolusių serverių."
       disable: Išjungti
       disabled: Išjungtas
       enable: Įjungti
-      enable_hint: Kai bus įjungtas, tavo serveris užsiprenumeruos visus šio perdavimo viešus įrašus ir pradės į jį siųsti šio serverio viešus įrašus.
       enabled: Įjungtas
-      inbox_url: Perdavimo URL
+      opt_out: Atsisakyti
       pending: Laukiama perdavimo patvirtinimo
       save_and_enable: Išsaugoti ir įjungti
       setup: Nustatyti perdavimo ryšį
@@ -616,6 +619,12 @@ lt:
         trends: Tendencijos
       domain_blocks:
         all: Visiems
+      external:
+        directory: Serverių katalogai
+        preamble: Valdykite, kiek informacijos apie jūsų serverį bus bendrinama su kitomis paslaugomis ir kaip jūsų serveris turėtų būti atrandamas.
+        privacy: Privatumas
+        publish_statistics: Skelbti statistiką
+        title: Išorinis atradimas
       landing_page:
         hints:
           about_html: Puslapis, kuriame pateikiamas šio serverio aprašymas, kontaktinė informacija, taisyklės ir kita informacija.
@@ -668,24 +677,6 @@ lt:
       view_publicly: Peržiūrėti viešai
       view_quoted_post: Peržiūrėti paminėtą įrašą
       with_media: Su medija
-    system_checks:
-      database_schema_check:
-        message_html: Laukiama duomenų bazės perkėlimo. Paleisk juos, kad įsitikintum, jog programa veikia taip, kaip tikimasi.
-      elasticsearch_analysis_index_mismatch:
-        message_html: "„Elasticsearch“ indekso analizatoriaus nustatymai pasenę. Vykdykite <code>tootctl search deploy --only-mapping --only=%{value}</code>."
-      elasticsearch_health_yellow:
-        message_html: Elasticsearch klasteris yra nesveikas (geltona būsena), galbūt norėsi išsiaiškinti priežastį
-      elasticsearch_preset:
-        action: Žiūrėti dokumentaciją
-        message_html: Tavo Elasticsearch klasteris turi daugiau nei vieną mazgą, bet Mastodon nėra sukonfigūruotas juos naudoti.
-      elasticsearch_preset_single_node:
-        action: Žiūrėti dokumentaciją
-        message_html: Tavo Elasticsearch klasteris turi tik vieną mazgą, <code>ES_PRESET</code> turėtų būti nustatyta į <code>single_node_cluster</code>.
-      elasticsearch_running_check:
-        message_html: Nepavyko prijungti prie Elasticsearch. Patikrink, ar ji veikia, arba išjunk viso teksto paiešką.
-      software_version_check:
-        action: Žiūrėti galimus naujinimus
-        message_html: Yra „Mastodon“ naujinimas.
     tags:
       moderation:
         not_trendable: Netendencinga
@@ -819,8 +810,6 @@ lt:
     warning_presets:
       add_new: Pridėti naują
       delete: Ištrinti
-      edit_preset: Keisti įspėjimo nustatymus
-      title: Įspėjamieji numatytieji
     webhooks:
       add_new: Pridėti galutinį tašką
       delete: Ištrinti
@@ -856,7 +845,6 @@ lt:
     animations_and_accessibility: Animacijos ir pritaikymas neįgaliesiems
     boosting_preferences: Pasidalinimo nustatymai
     boosting_preferences_info_html: "<strong>Patarimas:</strong> Nepriklausomai nuo nustatymų, <kbd>Shift</kbd> + <kbd>Click</kbd> ant %{icon} Dalintis ikonos iš karto pasidalins įrašu."
-    discovery: Atradimas
     localization:
       body: Mastodon verčia savanoriai.
       guide_link_text: Visi gali prisidėti.
@@ -979,8 +967,6 @@ lt:
       your_appeal_approved: Tavo apeliacija buvo patvirtinta
       your_appeal_pending: Pateikei apeliaciją
       your_appeal_rejected: Tavo apeliacija buvo atmesta
-  edit_profile:
-    other: Kita
   email_subscription_mailer:
     confirmation:
       action: Patvirtinkite el. pašto adresą
@@ -1150,6 +1136,7 @@ lt:
           thousand: tūkst.
   otp_authentication:
     code_hint: Įvesk autentifikatoriaus programėlės sugeneruotą kodą, kad patvirtintum
+    delete: Ištrinti
     description_html: Jei įjungsi <strong>dvigubo tapatybės nustatymą</strong> naudojant autentifikatoriaus programėlę, prisijungiant reikės turėti telefoną, kuris generuos prieigos raktos, kuriuos turėsi įvesti.
     instructions_html: "<strong>Nuskenuok šį QR kodą į Google Authenticator arba panašią TOTP programėlę savo telefone</strong>. Nuo šiol ši programėlė generuos prieigos raktus, kuriuos turėsi įvesti prisijungiant."
   pagination:
@@ -1191,6 +1178,8 @@ lt:
     primary: Pirminis
     relationship: Sąryšis
     status: Paskyros būsena
+  relay_preferences:
+    relay: Perdavimas
   remote_follow:
     missing_resource: Jūsų paskyros nukreipimo URL nerasta
   rss:
@@ -1425,4 +1414,3 @@ lt:
       success: Tavo saugumo raktas buvo sėkmingai ištrintas.
     nickname_hint: Įvesk naujojo saugumo rakto slapyvardį
     not_enabled: Dar neįjungei WebAuthn
-    otp_required: Norint naudoti saugumo raktus, pirmiausia įjunk dvigubą tapatybės nustatymą.

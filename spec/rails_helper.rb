@@ -75,6 +75,7 @@ RSpec.configure do |config|
     metadata[:search] = true
   end
 
+  config.include Capybara::RSpecMatchers, type: :request
   config.include Devise::Test::ControllerHelpers, type: :controller
   config.include Devise::Test::ControllerHelpers, type: :helper
   config.include Devise::Test::ControllerHelpers, type: :view
@@ -94,11 +95,6 @@ RSpec.configure do |config|
   config.include SystemHelpers, type: :system
   config.include Shoulda::Matchers::ActiveModel, type: :validator
   config.include HtmlHeadInspection, type: :request
-
-  # TODO: Remove when Devise fixes https://github.com/heartcombo/devise/issues/5705
-  config.before do
-    Rails.application.reload_routes_unless_loaded
-  end
 
   config.around(:each, use_transactional_tests: false) do |example|
     self.use_transactional_tests = false
@@ -166,11 +162,11 @@ RSpec::Matchers.define_negated_matcher :not_eq, :eq
 RSpec::Matchers.define_negated_matcher :not_include, :include
 
 def request_fixture(name)
-  Rails.root.join('spec', 'fixtures', 'requests', name).read
+  file_fixture("../requests/#{name}").read
 end
 
 def attachment_fixture(name)
-  Rails.root.join('spec', 'fixtures', 'files', name).open
+  file_fixture(name).open
 end
 
 def stub_reset_connection_pools

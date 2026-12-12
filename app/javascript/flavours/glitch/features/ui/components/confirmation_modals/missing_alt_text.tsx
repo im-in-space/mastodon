@@ -4,13 +4,13 @@ import { defineMessages, useIntl } from 'react-intl';
 
 import type { Map as ImmutableMap, List as ImmutableList } from 'immutable';
 
-import { submitCompose } from 'flavours/glitch/actions/compose';
+import { submitComposer } from '@/flavours/glitch/reducers/slices/composer';
 import { openModal } from 'flavours/glitch/actions/modal';
 import type { MediaAttachment } from 'flavours/glitch/models/media_attachment';
 import { useAppDispatch, useAppSelector } from 'flavours/glitch/store';
 
-import type { BaseConfirmationModalProps } from './confirmation_modal';
 import { ConfirmationModal } from './confirmation_modal';
+import type { BaseConfirmationModalProps } from './confirmation_modal';
 
 const messages = defineMessages({
   title: {
@@ -33,10 +33,8 @@ const messages = defineMessages({
 });
 
 export const ConfirmMissingAltTextModal: React.FC<
-  {
-    overridePrivacy: null | string;
-  } & BaseConfirmationModalProps
-> = ({ onClose, overridePrivacy }) => {
+  BaseConfirmationModalProps
+> = ({ onClose }) => {
   const intl = useIntl();
   const dispatch = useAppDispatch();
   const mediaId = useAppSelector(
@@ -66,8 +64,8 @@ export const ConfirmMissingAltTextModal: React.FC<
   }, [dispatch, mediaId]);
 
   const handleSecondary = useCallback(() => {
-    dispatch(submitCompose(undefined, overridePrivacy));
-  }, [dispatch, overridePrivacy]);
+    dispatch(submitComposer({ force: true }));
+  }, [dispatch]);
 
   return (
     <ConfirmationModal

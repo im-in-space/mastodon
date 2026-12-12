@@ -6,7 +6,9 @@ import { NavLink } from 'react-router-dom';
 
 import { CheckIcon } from '@phosphor-icons/react';
 
-import { Toggle } from '../form_fields/redesign';
+import { useBreakpoint } from '@/mastodon/features/ui/hooks/useBreakpoint';
+
+import { Toggle } from '../form_fields';
 import { Icon } from '../icon';
 import type { IconProp } from '../icon';
 
@@ -38,6 +40,10 @@ export const MenuItemGroup: React.FC<MenuItemGroupProps> = ({
 };
 
 export const MenuItemDivider: React.FC = () => {
+  const { type } = useMenuContext();
+  if (type === 'navigation') {
+    return <li role='separator' className={classes.itemDivider} />;
+  }
   return <hr className={classes.itemDivider} />;
 };
 
@@ -74,12 +80,15 @@ const MenuItemBase = <As extends React.ElementType>({
 }: MenuItemProps<As>) => {
   const Component = AsComp ?? 'div';
   const { popover } = useMenuContext();
+  const isBottomSheet = useBreakpoint('openable');
 
   const handleItemClick = useCallback<React.MouseEventHandler>(
     (e) => {
       if (disabled) return;
 
-      if (!keepMenuOpenOnClick) {
+      if (!keepMenuOpenOnClick && isBottomSheet) {
+        popover.closeMenu();
+      } else if (!keepMenuOpenOnClick) {
         // Closing with a short delay feels nicer than an instant close
         setTimeout(() => {
           popover.closeMenu();
@@ -88,7 +97,7 @@ const MenuItemBase = <As extends React.ElementType>({
 
       onClick?.(e);
     },
-    [disabled, keepMenuOpenOnClick, onClick, popover],
+    [disabled, isBottomSheet, keepMenuOpenOnClick, onClick, popover],
   );
 
   const id = useId();

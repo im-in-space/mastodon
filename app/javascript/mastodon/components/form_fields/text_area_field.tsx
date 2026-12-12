@@ -3,8 +3,8 @@ import { forwardRef, useCallback } from 'react';
 
 import classNames from 'classnames';
 
-import type { TextareaAutosizeProps } from 'react-textarea-autosize';
 import TextAreaAutosize from 'react-textarea-autosize';
+import type { TextareaAutosizeProps } from 'react-textarea-autosize';
 
 import { FormFieldWrapper } from './form_field_wrapper';
 import type { CommonFieldWrapperProps } from './form_field_wrapper';
@@ -26,7 +26,16 @@ export const TextAreaField = forwardRef<
   TextAreaProps & CommonFieldWrapperProps
 >(
   (
-    { id, label, hint, required, status, wrapperClassName, ...otherProps },
+    {
+      id,
+      label,
+      hint,
+      required,
+      status,
+      compact,
+      wrapperClassName,
+      ...otherProps
+    },
     ref,
   ) => (
     <FormFieldWrapper
@@ -35,6 +44,7 @@ export const TextAreaField = forwardRef<
       required={required}
       status={status}
       inputId={id}
+      compact={compact}
       className={wrapperClassName}
     >
       {(inputProps) => <TextArea {...otherProps} {...inputProps} ref={ref} />}
