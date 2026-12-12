@@ -1,7 +1,5 @@
 # im-in.space - see ~/cloneThemes.sh
 mastodon-bird-ui/
-mfc/
-_cyberpunk-neon.scss
-modern/glitch-fixes.scss
-modern/style.scss
+modern/
 tangerineui*
+_cyberpunk-neon.scss
