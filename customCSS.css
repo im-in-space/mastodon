@@ -1,64 +1,39 @@
-@import 'https://lucy.im-in.space/LargePreviews.css?v=202402211714';
 @import 'https://lucy.im-in.space/fonts/IosevkaCodeMin.css?v=28.1.0';
 
-/* temp fixes */
-/* An important is overriding this */
-.layout-multiple-columns[class*='skin-modern'] .announcements__mastodon,
-html[data-user-theme*="modern"] .announcements__mastodon {
-  display: none !important;
+/* Missing variable, so now stuff doesn't have a background and text is unreadable! */
+html {
+  --color-bg-secondary-solid: var(--color-bg-secondary);
 }
 
-/* Style code and pre>code */
-.status__content code {
-  background-color: var(--rich-text-container-color, rgba(0, 0, 0, 20%));
-  border-radius: var(--radius);
-  font-family: 'Iosevka Nerd Font', Iosevka, 'Iosevka Web',
-    mastodon-font-monospace, monospace;
+/* Style code */
+._comp_status_content__text pre code {
+  font-family:
+    'Iosevka Nerd Font', Iosevka, 'Iosevka Web', mastodon-font-monospace,
+    monospace;
   font-size: 0.9rem;
   font-stretch: expanded;
-  padding: 0.1rem 0.3rem;
 }
 
-.status__content pre > code {
-  display: block;
-  padding: 0.5rem;
+/* Color some status */
+._comp_status__root:has(._comp_status_header__avatar[title='@kdy']) {
+  box-shadow: inset 0 40px 40px 0 rgba(233, 30, 99, 20%);
 }
 
-/* Cleaner CW borders */
-html[data-user-flavour="glitch"] .content-warning::before,
-html[data-user-flavour="glitch"] .content-warning::after{
-    background: #e7b01c;
+._comp_status__root:has(._comp_status_header__avatar[title='@status']),
+._comp_status__root:has(._comp_status_header__avatar[title^='@status@']) {
+  box-shadow: inset 0 40px 40px 0 rgba(255, 165, 31, 20%);
 }
 
-/* Global fixes */
-.status__prepend {
-  background-color: transparent !important;
+._comp_status__root:has(._comp_status_header__avatar[title*='@bird.makeup']) {
+  box-shadow: inset 0 40px 40px 0 rgba(5, 96, 255, 15%);
 }
 
-.privacy-dropdown__dropdown .content {
-  margin-left: 1em;
+._comp_status__root:has(._comp_status_header__avatar[title*='@bsky.brid.gy']) {
+  box-shadow: inset 0 40px 40px 0 rgba(23, 120, 179, 15%);
 }
 
-.privacy-dropdown__dropdown .content strong {
-  font-weight: bold;
-  display: block;
-}
-
-.drawer .drawer__inner__mastodon {
-  pointer-events: none;
-}
-
-.about__domain-blocks__domain > p {
-  display: none !important;
-}
-
-/* When the "content-type" button is shown we don't have too much space
-   for the composers actions, so let's make some. */
-html[data-user-flavour="glitch"] .compose-form__buttons {
-  align-items: center;
-  display: flex;
-  flex: 1 1 auto;
-  gap: 5px;
+._comp_status__root:has(._comp_status_header__avatar[title*='@threads.net']) {
+  box-shadow: inset 0 40px 40px 0 rgba(0, 0, 0, 20%);
 }
 
 /* Fix about page spacings */
@@ -73,70 +48,10 @@ html[data-user-flavour="glitch"] .compose-form__buttons {
   margin: 0;
 }
 
-/* Ported from https://github.com/koyuspace/styles/blob/master/stickers.scss */
-
-/*
-.status__content .emojione:not([alt^=':sticker_']) {
-  width: 32px !important;
-  height: 32px !important;
-  margin-top: 0px;
-}
-*/
-
-.account__header__content img[alt^=':sticker_'],
-.status__content img[alt^=':sticker_'] {
-  width: 128px !important;
-  height: 128px !important;
-  display: block;
-  margin: 0 auto !important;
-}
-
-div.emoji-mart-category > span[title^=':sticker_'] > span {
-  width: 120px !important;
-  height: 120px !important;
-}
-
-.emoji-mart-emoji[title^=':sticker_']:hover::before {
-  border-radius: 10px !important;
-}
-
-span.reactions-bar__item__emoji > img[alt^=':sticker_'] {
-  width: 16px !important;
-  height: 16px !important;
-}
-
-.status__content .emojione:not([alt^=':sticker_']) {
-  padding: 3px;
-  margin: -3px;
-
-  /* Don't limit emotes in width */
-  max-height: 20px;
-  max-width: 100%;
-  width: auto;
-}
-
-/* Color some status */
-.status__wrapper[data-status-by='@kdy'] {
-  box-shadow: inset 0 40px 40px 0 rgba(233, 30, 99, 20%);
-}
-
-.status__wrapper[data-status-by='@status'],
-.status__wrapper[data-status-by^='@status@'] {
-  box-shadow: inset 0 40px 40px 0 rgba(255, 165, 31, 20%);
-}
-
-.status__wrapper[data-status-by*='@bird.makeup'] {
-  box-shadow: inset 0 40px 40px 0 rgba(23, 120, 179, 15%);
-}
-
-.status__wrapper[data-status-by*='@threads.net'] {
-  box-shadow: inset 0 40px 40px 0 rgba(0, 0, 0, 20%);
-}
-
 /* Rotating space core */
 .spacecore {
-  -webkit-animation: rotate-core 15s linear infinite;
-  animation: rotateCore 15s linear infinite;
+  -webkit-animation: rotatecore 15s linear infinite;
+  animation: rotatecore 15s linear infinite;
   background: url('https://im-in.space/spacecore.png') no-repeat;
   background-size: cover;
   height: 150px;
@@ -144,7 +59,7 @@ span.reactions-bar__item__emoji > img[alt^=':sticker_'] {
   width: 150px;
 }
 
-@keyframes rotate-core {
+@keyframes rotatecore {
   0% {
     transform: rotate(0deg);
   }

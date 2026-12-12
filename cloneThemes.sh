@@ -26,10 +26,6 @@ cd .themes
 set -e
 
 # And now we go get and copy our themes
-## - MFC
-pullOrClone "mastomods" "https://github.com/trwnh/mastomods.git"
-cp -r mastomods/app/javascript/styles/mfc/ ../app/javascript/styles/
-
 ## - Cyberpunk-Neon
 pullOrClone "Cyberpunk-Neon" "https://github.com/Roboron3042/Cyberpunk-Neon.git"
 cp Cyberpunk-Neon/CSS/mastodon-cyberpunk-neon.css ../app/javascript/styles/_cyberpunk-neon.scss
