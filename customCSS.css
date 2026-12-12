@@ -48,6 +48,12 @@ html {
   margin: 0;
 }
 
+/* Remove showing the reasons in moderated servers
+   since it's always "Reason not available" */
+.about__domain-blocks__domain p {
+  display: none;
+}
+
 /* Rotating space core */
 .spacecore {
   -webkit-animation: rotatecore 15s linear infinite;
