@@ -244,7 +244,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_145826) do
     t.string "action", default: "", null: false
     t.datetime "created_at", precision: nil, null: false
     t.string "human_identifier"
-    t.bigint "moderation_subscription_id"
     t.string "permalink"
     t.jsonb "recorded_changes"
     t.string "recorded_changes_format"
@@ -252,6 +251,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_145826) do
     t.bigint "target_id"
     t.string "target_type"
     t.datetime "updated_at", precision: nil, null: false
+    t.bigint "moderation_subscription_id"
     t.index ["account_id"], name: "index_admin_action_logs_on_account_id"
     t.index ["moderation_subscription_id"], name: "index_admin_action_logs_on_moderation_subscription_id", where: "(moderation_subscription_id IS NOT NULL)"
     t.index ["target_type", "target_id"], name: "index_admin_action_logs_on_target_type_and_target_id"
@@ -516,8 +516,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_145826) do
   create_table "domain_allows", force: :cascade do |t|
     t.datetime "created_at", precision: nil, null: false
     t.string "domain", default: "", null: false
-    t.bigint "moderation_subscription_id"
     t.datetime "updated_at", precision: nil, null: false
+    t.bigint "moderation_subscription_id"
     t.index ["domain"], name: "index_domain_allows_on_domain", unique: true
     t.index ["moderation_subscription_id"], name: "index_domain_allows_on_moderation_subscription_id"
   end
@@ -525,7 +525,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_145826) do
   create_table "domain_blocks", force: :cascade do |t|
     t.datetime "created_at", precision: nil, null: false
     t.string "domain", default: "", null: false
-    t.bigint "moderation_subscription_id"
     t.boolean "obfuscate", default: false, null: false
     t.text "private_comment"
     t.text "public_comment"
@@ -533,6 +532,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_145826) do
     t.boolean "reject_reports", default: false, null: false
     t.integer "severity", default: 0
     t.datetime "updated_at", precision: nil, null: false
+    t.bigint "moderation_subscription_id"
     t.index ["domain"], name: "index_domain_blocks_on_domain", unique: true
     t.index ["moderation_subscription_id"], name: "index_domain_blocks_on_moderation_subscription_id"
   end
@@ -853,29 +853,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_145826) do
   end
 
   create_table "moderation_subscription_advisories", force: :cascade do |t|
-    t.integer "action", null: false
-    t.datetime "created_at", null: false
     t.bigint "moderation_subscription_id", null: false
-    t.string "target_key", null: false
+    t.integer "action", null: false
     t.integer "target_type", null: false
+    t.string "target_key", null: false
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["moderation_subscription_id"], name: "index_moderation_advisories_on_moderation_subscription_id"
-    t.index ["target_type", "target_key", "moderation_subscription_id"], name: "idx_on_target_type_target_key_moderation_subscripti_a3f09c29b9", unique: true
+    t.index ["moderation_subscription_id"], name: "idx_on_moderation_subscription_id_63d8b3a24e"
+    t.index ["target_type", "target_key", "moderation_subscription_id"], name: "idx_on_target_type_target_key_moderation_subscripti_c87d9b7c8a", unique: true
   end
 
   create_table "moderation_subscriptions", force: :cascade do |t|
-    t.boolean "apply_automatically", default: false, null: false
-    t.datetime "created_at", null: false
-    t.datetime "last_synced_at"
-    t.integer "list_action"
     t.string "name"
-    t.boolean "override_unattributed", default: false, null: false
-    t.boolean "preserve_relationships", default: true, null: false
-    t.integer "priority"
-    t.boolean "retract_automatically", default: true, null: false
     t.integer "type", null: false
-    t.datetime "updated_at", null: false
     t.string "url", null: false
+    t.integer "list_action"
+    t.integer "priority"
+    t.boolean "override_unattributed", default: false, null: false
+    t.boolean "apply_automatically", default: false, null: false
+    t.boolean "retract_automatically", default: true, null: false
+    t.boolean "preserve_relationships", default: true, null: false
+    t.datetime "last_synced_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "moderation_suggestions", force: :cascade do |t|
@@ -1316,6 +1316,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_145826) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id", "status_id", "name"], name: "index_status_reactions_on_account_id_and_status_id", unique: true
+    t.index ["account_id"], name: "index_status_reactions_on_account_id"
     t.index ["custom_emoji_id"], name: "index_status_reactions_on_custom_emoji_id"
     t.index ["status_id"], name: "index_status_reactions_on_status_id"
   end
@@ -1324,13 +1325,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_145826) do
     t.datetime "created_at", precision: nil, null: false
     t.bigint "favourites_count", default: 0, null: false
     t.bigint "quotes_count", default: 0, null: false
-    t.bigint "reactions_count", default: 0, null: false
     t.bigint "reblogs_count", default: 0, null: false
     t.bigint "replies_count", default: 0, null: false
     t.bigint "status_id", null: false
     t.bigint "untrusted_favourites_count"
     t.bigint "untrusted_reblogs_count"
     t.datetime "updated_at", precision: nil, null: false
+    t.bigint "reactions_count", default: 0, null: false
     t.index ["status_id"], name: "index_status_stats_on_status_id", unique: true
   end
 
